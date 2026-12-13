@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍱%3C/text%3E%3C/svg%3E" />
+    <title>급식 알레르기 알림 — 오늘 급식, 우리 아이 알레르기만 쏙 확인</title>
+    <meta name="description" content="학교만 고르고 알레르기를 고르면 오늘 급식에 주의할 음식이 있는지 바로 알려드려요. 초등학교·중학교 급식 알레르기 확인, 알레르기가 있는 날에만 매일 아침 알림." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="급식 알레르기 알림 — 오늘 급식 확인하기" />
+    <meta property="og:description" content="오늘 급식에 우리 아이 알레르기가 있는지 바로 확인해요. 매일 알림은 토스 미니앱에서, 알레르기가 있는 날에만 알려드려요." />
+    <meta property="og:locale" content="ko_KR" />
+    <!-- 공개 주소가 정해지면 og:image와 og:url을 절대 주소(https://...)로 바꿔야
+         카카오톡·네이버 카페 공유 미리보기에 이미지가 뜬다. 상대 경로는 일부 서비스에서 무시된다. -->
+    <meta property="og:url" content="https://calvin8311.github.io/geupsik-allergy-alrim/" />
+    <meta property="og:image" content="https://calvin8311.github.io/geupsik-allergy-alrim/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      /* 토스 미니앱 frontend/src/index.css를 그대로 옮겼다.
+         색: 기본 인디고/바이올렛, 위험 코랄/로즈, 안전 민트/틸. */
+      :root {
+        --bg: #f3f2fa; --surface: #ffffff; --ink: #211d33; --muted: #6f6a85;
+        --line: #ddd9ee; --line-strong: #c6c0e2;
+        --primary: #6558f5; --primary-dark: #4f3fd1; --primary-soft: #eceaff; --primary-line: #c9c2ff;
+        --danger: #c9184a; --danger-bg: #ffeef3; --danger-line: #ffb3c6;
+        --safe: #0b7a6e; --safe-bg: #dcf6ee; --safe-line: #8fdec9;
+        --none-bg: #efedf6;
+      }
+      * { box-sizing: border-box; }
+      html, body { overflow-x: hidden; max-width: 100%; }
+      html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+      body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); touch-action: manipulation; padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      .page { width: 100%; max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; border-top: 4px solid var(--primary); }
+      h1 { font-size: 22px; margin: 8px 0; letter-spacing: -0.02em; }
+      h2 { font-size: 16px; margin: 12px 0 8px; }
+      .sub { color: #4c4763; margin-top: 0; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .error { color: var(--danger); font-weight: 600; }
+      .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; box-shadow: 0 1px 3px rgba(33, 29, 51, 0.05); }
+      .verdict { font-weight: 700; font-size: 17px; }
+      .verdict.danger { color: var(--danger); }
+      .verdict.safe { color: var(--safe); }
+      .verdict.none { color: var(--muted); }
+      .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; flex-shrink: 0; }
+      .dot-danger { background: #f43f6e; }
+      .dot-safe { background: #14b8a0; }
+      .dot-none { background: #c9c4dc; }
+      ul { padding-left: 18px; }
+      .dish { margin: 6px 0; }
+      .dish.hit { font-weight: 700; color: var(--danger); }
+      .dish-list { list-style: none; padding-left: 0; }
+      .dish-list .dish { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+      .dish-name { font-weight: inherit; overflow-wrap: break-word; }
+      .dish-all { color: var(--muted); font-size: 13px; font-weight: 400; }
+      .hit-badge { margin-left: auto; background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-line); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+      .summary-strip { font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
+      .danger-strip { background: var(--danger-bg); color: var(--danger); }
+      .safe-strip { background: var(--safe-bg); color: var(--safe); }
+      .alert-banner { background: var(--danger-bg); color: var(--danger); font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
+      button { background: var(--primary); color: #fff; border: 0; border-radius: 12px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; margin: 4px 4px 4px 0; min-height: 44px; max-width: 100%; transition: transform 0.08s ease, filter 0.08s ease, background 0.08s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
+      button:hover { filter: brightness(0.94); }
+      button:active { transform: scale(0.97); filter: brightness(0.88); }
+      button:focus-visible { outline: 3px solid var(--primary-dark); outline-offset: 2px; }
+      button.secondary { background: var(--primary-soft); color: var(--primary-dark); border: 1.5px solid var(--primary-line); }
+      button.secondary:active { background: #ddd6ff; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      input[type="text"] { width: 100%; padding: 12px; border: 1.5px solid var(--line-strong); border-radius: 12px; font-size: 16px; margin: 6px 0 12px; background: var(--surface); color: var(--ink); font-family: inherit; min-height: 44px; }
+      input[type="text"]:focus { border-color: var(--primary); outline: 3px solid var(--primary-soft); outline-offset: 0; }
+      label { display: block; font-weight: 600; margin-top: 12px; }
+      label.check { font-weight: 400; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+      label.check input[type="checkbox"] { width: 24px; height: 24px; margin: 0; accent-color: var(--primary); flex-shrink: 0; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+      .chip { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-strong); padding: 8px 14px; font-size: 14px; font-weight: 600; margin: 0; border-radius: 999px; }
+      .chip.active { background: var(--primary); color: #fff; border-color: var(--primary-dark); box-shadow: 0 3px 10px rgba(101, 88, 245, 0.35); }
+      .pills { display: flex; gap: 8px; margin: 12px 0; }
+      .pill { flex: 1 1 0; background: var(--none-bg); color: #4c4763; border: 1.5px solid var(--line-strong); border-radius: 999px; padding: 10px 4px; font-size: clamp(13px, 4vw, 15px); font-weight: 700; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pill.active { background: var(--primary); color: #fff; border-color: var(--primary-dark); box-shadow: 0 3px 10px rgba(101, 88, 245, 0.35); }
+      .row { display: flex; gap: 8px; align-items: center; }
+      .row input { flex: 1; min-width: 0; }
+      .row button { flex-shrink: 0; }
+      .school { display: block; width: 100%; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-strong); font-weight: 400; margin: 4px 0; overflow-wrap: break-word; }
+      .school.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 2px 8px rgba(101, 88, 245, 0.25); }
+      .school .school-meta { display: block; color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 2px; }
+      .school-search-wrap { position: relative; }
+      .school-search-wrap .row input { margin-bottom: 0; }
+      .school-dropdown { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 14px; box-shadow: 0 12px 32px rgba(33, 29, 51, 0.18); max-height: 280px; overflow-y: auto; overflow-x: hidden; padding: 6px; }
+      .school-dropdown[hidden] { display: none; }
+      .school-dropdown .school { border-color: transparent; margin: 2px 0; }
+      .school-dropdown .school:hover { background: var(--bg); filter: none; }
+      .school-dropdown .school.active { border-color: var(--primary); background: var(--primary-soft); }
+      .school-dropdown-status { padding: 12px; color: var(--muted); font-size: 14px; }
+      .school-dropdown-status.error { color: var(--muted); font-weight: 600; }
+      .selected-school { margin: 8px 0 0; padding: 10px 12px; background: var(--primary-soft); border: 1.5px solid var(--primary-line); border-radius: 12px; color: var(--primary-dark); font-size: 14px; font-weight: 600; overflow-wrap: break-word; }
+      .actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 4px; }
+      .allergy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; margin: 8px 0; min-width: 0; }
+      .allergy-cell { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 12px 4px; margin: 0; min-height: 96px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; overflow: hidden; }
+      .allergy-cell.active { background: var(--primary); color: #fff; border-color: var(--primary-dark); box-shadow: 0 3px 10px rgba(101, 88, 245, 0.4); }
+      .allergy-cell.active .allergy-count { color: #ddd8ff; }
+      .allergy-icon { font-size: 28px; line-height: 1; height: 32px; display: flex; align-items: center; justify-content: center; }
+      .allergy-name { font-size: 14px; line-height: 18px; height: 18px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .allergy-count { font-size: 11px; line-height: 14px; height: 14px; min-height: 14px; color: var(--muted); font-weight: 400; white-space: nowrap; }
+      .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
+      .cal-head { text-align: center; font-size: 13px; color: var(--muted); padding: 4px 0; min-width: 0; }
+      .cal-head.sun { color: var(--danger); }
+      .cal-cell { background: var(--none-bg); color: #8a84a3; border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 1px; margin: 0; min-height: 54px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 15px; font-variant-numeric: tabular-nums; }
+      .cal-cell.has-meal { background: var(--safe-bg); border-color: var(--safe-line); color: var(--ink); }
+      .cal-cell.has-caution { background: var(--danger-bg); border-color: var(--danger-line); color: var(--ink); }
+      .cal-cell.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-line); }
+      .cal-cell.today { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
+      .cal-cell.today.has-meal, .cal-cell.today.has-caution { background: var(--primary-dark); }
+      .cal-cell.empty { background: transparent; border-color: transparent; box-shadow: none; }
+      .cal-count { font-size: 12px; font-weight: 700; color: var(--danger); white-space: nowrap; }
+      .cal-meal-label { font-size: 12px; font-weight: 700; color: var(--safe); white-space: nowrap; }
+      .cal-cell.today .cal-count { color: #ffd6e0; }
+      .cal-cell.today .cal-meal-label { color: #a7f0dd; }
+      .legend { font-size: 13px; color: var(--muted); margin: 8px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+      .legend .dot { margin-right: 4px; }
+      .week-pills { display: flex; gap: 6px; margin: 12px 0; }
+      .week-pill { flex: 1 1 0; min-width: 0; background: var(--surface); color: #4c4763; border: 1.5px solid var(--line-strong); border-radius: 16px; padding: 8px 0 6px; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; font-variant-numeric: tabular-nums; }
+      .week-pill-day { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted); }
+      .week-pill-date { font-size: 17px; line-height: 22px; font-weight: 800; }
+      .week-pill-today { font-size: 10px; line-height: 14px; height: 14px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+      .week-pill.active { background: var(--primary); color: #fff; border-color: var(--primary-dark); box-shadow: 0 3px 10px rgba(101, 88, 245, 0.35); }
+      .week-pill.active .week-pill-day { color: #ddd8ff; }
+      .week-pill.active .week-pill-today { color: #fff; }
+      .cal-nav { justify-content: space-between; }
+      .cal-nav h2 { margin: 0; }
+      .cal-nav button { min-width: 44px; margin: 0; }
+      .top-nav { display: flex; gap: 8px; margin: 0 0 12px; }
+      .top-nav button { margin: 0; }
+      .summary-card { display: block; width: 100%; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; font-weight: 400; word-break: keep-all; overflow-wrap: break-word; box-shadow: 0 1px 3px rgba(33, 29, 51, 0.05); }
+      .summary-card.selected { background: #f7f5ff; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft), 0 3px 12px rgba(101, 88, 245, 0.22); }
+      .summary-title { display: block; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+      .summary-line { display: block; margin: 6px 0; font-size: 15px; line-height: 1.45; }
+      .summary-line .summary-day { font-weight: 700; color: var(--ink); }
+      .summary-line.danger { color: var(--danger); font-weight: 600; }
+      .summary-line.safe { color: var(--safe); font-weight: 600; }
+      .summary-line.none { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <main class="page">
+        <h1>급식 알레르기 알림</h1>
+        <p class="sub">오늘 급식에 우리 아이 알레르기가 있는지 바로 확인해요.</p>
+        <section class="card">
+          <h2>이렇게 써요</h2>
+          <ol>
+            <li>아이 학교를 검색해서 골라요.</li>
+            <li>주의할 알레르기 식품을 골라요. 난류·우유·메밀·땅콩·대두·밀·고등어·게·새우·돼지고기·복숭아·토마토·아황산류·호두·닭고기·쇠고기·오징어·조개류·잣, 19종이에요.</li>
+            <li>오늘·내일 급식에서 조심할 음식을 바로 보여드려요. 급식 달력에서는 한 달 중 주의할 날도 한눈에 볼 수 있어요.</li>
+          </ol>
+          <p>매일 알림은 토스 미니앱에서 준비 중이에요. 주의 식품이 있는 날에만, 고른 시간에 알려드릴 예정이에요.</p>
+          <p class="muted">급식 정보는 교육부 나이스(NEIS) 공개 데이터를 써요. 주말·시험일처럼 급식이 없는 날은 그렇게 알려드려요.</p>
+          <p class="muted">이 안내는 학교가 나이스에 올린 식단과 알레르기 표시를 기준으로 해요. 식단은 학교 사정으로 바뀔 수 있고, 조리 과정에서 다른 식품이 섞일 수도 있어요. 심한 알레르기가 있다면 학교 식단표와 영양교사 안내를 함께 확인해 주세요.</p>
+          <p class="muted">저장하는 정보는 아이 구분(우리 아이·첫째 등), 학교, 주의 식품, 알림 시간뿐이에요. 아이 이름이나 연락처는 받지 않아요. 아이 관리에서 등록을 해제하면 저장한 정보도 함께 지워져요.</p>
+        </section>
+      </main>
+    </div>
+    <script>
+      "use strict";
+      // 핀치·더블탭 확대로 화면이 밀리지 않게 막는다.
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+      document.addEventListener("touchmove", function (e) {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener("dblclick", function (e) { e.preventDefault(); });
+      // ===== 상수 (lib/types.ts, lib/allergies.ts) =====
+      var FUNCTIONS_URL = "https://sjrsarikqcnwptnxlrbe.supabase.co/functions/v1";
+      var ANON_KEY = "sb_publishable_7rE13YgC6OCffh3k_7f7zA_kjVxNUpX";
+      var ALLERGIES = [
+        { code: 1, name: "난류", icon: "🥚" }, { code: 2, name: "우유", icon: "🥛" },
+        { code: 3, name: "메밀", icon: "🍜" }, { code: 4, name: "땅콩", icon: "🥜" },
+        { code: 5, name: "대두", icon: "🫘" }, { code: 6, name: "밀", icon: "🌾" },
+        { code: 7, name: "고등어", icon: "🐟" }, { code: 8, name: "게", icon: "🦀" },
+        { code: 9, name: "새우", icon: "🦐" }, { code: 10, name: "돼지고기", icon: "🐷" },
+        { code: 11, name: "복숭아", icon: "🍑" }, { code: 12, name: "토마토", icon: "🍅" },
+        { code: 13, name: "아황산류", icon: "🧪" }, { code: 14, name: "호두", icon: "🌰" },
+        { code: 15, name: "닭고기", icon: "🍗" }, { code: 16, name: "쇠고기", icon: "🥩" },
+        { code: 17, name: "오징어", icon: "🦑" }, { code: 18, name: "조개류", icon: "🐚" },
+        { code: 19, name: "잣", icon: "🌲" }
+      ];
+      var ALLERGY_NAME = {};
+      ALLERGIES.forEach(function (a) { ALLERGY_NAME[a.code] = a.name; });
+      var MAX_PROFILES = 6;
+      var CHILD_LABELS = ["우리 아이", "첫째", "둘째", "셋째"];
+      var PUSH_HOURS_MORNING = [6, 7, 8];
+      var PUSH_HOURS_EVENING = [17, 18, 19, 20, 21];
+      var PUSH_HOURS_ALL = PUSH_HOURS_MORNING.concat(PUSH_HOURS_EVENING);
+      var DEFAULT_PUSH_TIMES = [19, 7];
+      var PUSH_POLICY = "주의 식품이 있는 날에만, 사용자가 고른 시간에 알려드려요. 안전한 날, 주말, 급식 없는 날에는 보내지 않아요";
+      var STORAGE_KEY = "geupsik_alrim_profiles";
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function normalizePushTimes(input) {
+        if (Array.isArray(input)) {
+          var times = input.map(Number).filter(function (n) {
+            return Number.isInteger(n) && PUSH_HOURS_ALL.indexOf(n) >= 0;
+          });
+          if (times.length > 0) return Array.from(new Set(times)).sort(function (a, b) { return a - b; });
+        }
+        if (input === "both") return [19, 7];
+        if (input === "evening") return [19];
+        if (input === "morning") return [7];
+        return DEFAULT_PUSH_TIMES.slice();
+      }
+      function pushTimesToPref(times) {
+        var s = new Set(times);
+        if (s.size === 1 && s.has(19)) return "evening";
+        if (s.size === 1 && s.has(7)) return "morning";
+        return "both";
+      }
+      function formatPushHour(hour) {
+        if (hour < 12) return "오전 " + hour + "시";
+        if (hour === 12) return "오후 12시";
+        return "오후 " + (hour - 12) + "시";
+      }
+      function formatPushTimes(times) {
+        return normalizePushTimes(times).map(formatPushHour).join(" · ");
+      }
+      // 서버가 snake_case로 돌려준 프로필도 치유한다 (App.tsx와 동일).
+      function normalizeProfile(p) {
+        return {
+          id: p.id,
+          label: p.label,
+          schoolOfficeCode: p.schoolOfficeCode != null ? p.schoolOfficeCode : (p.school_office_code != null ? p.school_office_code : p.officeCode),
+          schoolCode: p.schoolCode != null ? p.schoolCode : p.school_code,
+          schoolName: p.schoolName != null ? p.schoolName : p.school_name,
+          allergyCodes: p.allergyCodes != null ? p.allergyCodes : (p.allergy_codes || []),
+          pushConsent: p.pushConsent != null ? p.pushConsent : (p.push_consent || false),
+          pushTimes: normalizePushTimes(p.pushTimes != null ? p.pushTimes : (p.push_times != null ? p.push_times : p.pushTimePref))
+        };
+      }
+
+      // ===== 날짜 (lib/api.ts) =====
+      function todayKst(offsetDays) {
+        var now = new Date(Date.now() + 9 * 60 * 60 * 1000);
+        now.setUTCDate(now.getUTCDate() + (offsetDays || 0));
+        return now.getUTCFullYear() + String(now.getUTCMonth() + 1).padStart(2, "0") + String(now.getUTCDate()).padStart(2, "0");
+      }
+      function addDays(yyyymmdd, offset) {
+        var d = new Date(Number(yyyymmdd.slice(0, 4)), Number(yyyymmdd.slice(4, 6)) - 1, Number(yyyymmdd.slice(6, 8)) + offset);
+        return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+      }
+      function isAfter2pmKst() {
+        return new Date(Date.now() + 9 * 60 * 60 * 1000).getUTCHours() >= 14;
+      }
+      function formatDate(yyyymmdd) {
+        var y = Number(yyyymmdd.slice(0, 4)), m = Number(yyyymmdd.slice(4, 6)), d = Number(yyyymmdd.slice(6, 8));
+        var weekday = ["일", "월", "화", "수", "목", "금", "토"][new Date(y, m - 1, d).getDay()];
+        return m + "월 " + d + "일 (" + weekday + ")";
+      }
+      function parseDate(s) {
+        return new Date(Number(s.slice(0, 4)), Number(s.slice(4, 6)) - 1, Number(s.slice(6, 8)));
+      }
+
+      // ===== 알레르기 판정 (lib/allergies.ts) =====
+      function hitDishes(dishes, allergyCodes) {
+        return dishes.map(function (d) {
+          return { name: d.name, allergyCodes: d.allergyCodes, hitCodes: d.allergyCodes.filter(function (c) { return allergyCodes.indexOf(c) >= 0; }) };
+        }).filter(function (d) { return d.hitCodes.length > 0; });
+      }
+      function weeklyAllergyCounts(meals) {
+        var counts = {};
+        ALLERGIES.forEach(function (a) { counts[a.code] = 0; });
+        meals.forEach(function (meal) {
+          meal.dishes.forEach(function (dish) {
+            dish.allergyCodes.forEach(function (code) { if (code in counts) counts[code] += 1; });
+          });
+        });
+        return counts;
+      }
+      function schoolLevel(name) {
+        if (name.endsWith("초등학교")) return "초등학교";
+        if (name.endsWith("중학교")) return "중학교";
+        if (name.endsWith("고등학교")) return "고등학교";
+        if (name.includes("초등")) return "초등학교";
+        if (name.includes("중학")) return "중학교";
+        if (name.includes("고등")) return "고등학교";
+        return "";
+      }
+      function schoolRegion(address) {
+        return address.trim().split(/\s+/).filter(Boolean).slice(0, 2).join(" ");
+      }
+
+      // ===== API (lib/api.ts + 브라우저용 anon 키 폴백 lib/toss.ts) =====
+      function getAnonKey() {
+        var KEY = "geupsik_anon_key";
+        var v = null;
+        try { v = localStorage.getItem(KEY); } catch (e) { /* 무시 */ }
+        if (!v) {
+          var uuid = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+                var r = Math.random() * 16 | 0;
+                return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+              });
+          v = "anon_" + uuid;
+          try { localStorage.setItem(KEY, v); } catch (e) { /* 무시 */ }
+        }
+        return v;
+      }
+      // 서버·브라우저가 돌려주는 오류 문구는 영어가 섞일 수 있어 화면에 그대로 내보내지 않는다.
+      // 호출한 쪽이 정한 한국어 안내만 보여주고, 데이터 없음(INFO-200 등)은 빈 결과로 다룬다.
+      function callFn(name, body, fallback) {
+        var fallbackMsg = fallback || "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+        return fetch(FUNCTIONS_URL + "/" + name, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: ANON_KEY, Authorization: "Bearer " + ANON_KEY },
+          body: JSON.stringify(body)
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (json) {
+            // 데이터가 없을 때 래퍼 없이 최상위 {"RESULT":{"CODE":"INFO-200"}}로 오는 응답은
+            // 오류가 아니라 빈 결과다.
+            if (json && json.RESULT && json.RESULT.CODE === "INFO-200") return {};
+            if (!res.ok || json.error) {
+              var raw = String((json && (json.error || json.message ||
+                (json.RESULT && (json.RESULT.CODE + " " + (json.RESULT.MESSAGE || ""))))) || "");
+              var err = new Error(fallbackMsg);
+              err.noData = /INFO-200|undefined|데이터가 없습니다|not found/i.test(raw);
+              throw err;
+            }
+            return json;
+          });
+        }).catch(function (e) {
+          if (e && e.noData) throw e;
+          throw new Error(fallbackMsg);
+        });
+      }
+      function searchSchools(name) {
+        return callFn("search-schools", { name: name }, "학교 검색을 하지 못했어요. 잠시 뒤 다시 시도해 주세요.")
+          .then(function (r) { return r.schools || []; })
+          .catch(function (e) { if (e && e.noData) return []; throw e; });
+      }
+      function getMeals(officeCode, schoolCode, from, to) {
+        return callFn("get-meals", { officeCode: officeCode, schoolCode: schoolCode, from: from, to: to },
+          "급식을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.")
+          .then(function (r) { return r.meals || []; })
+          .catch(function (e) { if (e && e.noData) return []; throw e; });
+      }
+      function saveProfile(input) {
+        return callFn("save-profile", input, "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.")
+          .then(function (r) { return normalizeProfile(r.profile); });
+      }
+      function deleteProfile(id, anonKey) {
+        return callFn("delete-profile", { id: id, anonKey: anonKey }, "등록 해제를 하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      }
+      function listProfiles(anonKey) {
+        return callFn("list-profiles", { anonKey: anonKey }, "등록한 아이를 불러오지 못했어요.")
+          .then(function (r) { return (r.profiles || []).map(normalizeProfile); });
+      }
+
+      // ===== 상태 (App.tsx) =====
+      function loadProfiles() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.map(normalizeProfile);
+        } catch (e) { return []; }
+      }
+      var state = {
+        page: "home",
+        profiles: loadProfiles(),
+        weekProfile: null,
+        home: null,
+        add: null,
+        manage: null,
+        week: null,
+        notify: null
+      };
+      function persistProfiles() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.profiles)); } catch (e) { /* 무시 */ }
+      }
+      function setProfiles(next) { state.profiles = next; persistProfiles(); }
+
+      function freshHome(selectedId) {
+        return {
+          selectedId: selectedId || (state.profiles[0] && state.profiles[0].id),
+          view: isAfter2pmKst() ? "tomorrow" : "today",
+          // 아이별 급식 상태 { [profileId]: { meals, loading, error } }.
+          // 한 아이가 실패해도 다른 아이 카드는 그대로 보여주기 위해 따로 둔다.
+          summaries: {}
+        };
+      }
+      function topNavHtml() {
+        return '<nav class="top-nav" aria-label="화면 이동">' +
+          '<button type="button" class="secondary" data-act="back-home">⌂ 홈</button></nav>';
+      }
+      function goHome(selectedId) {
+        state.page = "home";
+        state.home = freshHome(selectedId);
+        render();
+        fetchHomeMeals();
+        window.scrollTo(0, 0);
+      }
+      function selectedProfile() {
+        var h = state.home;
+        return state.profiles.find(function (p) { return p.id === h.selectedId; }) || state.profiles[0];
+      }
+      var homeFetchSeq = 0;
+      function fetchHomeMeals() {
+        if (state.profiles.length === 0) return;
+        var seq = ++homeFetchSeq;
+        var home = state.home;
+        var today = todayKst();
+        state.profiles.forEach(function (p) {
+          home.summaries[p.id] = (p.schoolOfficeCode && p.schoolCode)
+            ? { meals: [], loading: true, error: "" }
+            : { meals: [], loading: false, error: "급식을 불러오지 못했어요" };
+        });
+        render();
+        // 등록된 아이 전원의 급식을 한 번에 불러온다. 실패는 그 아이 카드에만 표시한다.
+        state.profiles.forEach(function (p) {
+          if (!p.schoolOfficeCode || !p.schoolCode) return;
+          getMeals(p.schoolOfficeCode, p.schoolCode, today, addDays(today, 2))
+            .then(function (meals) {
+              if (seq !== homeFetchSeq) return;
+              home.summaries[p.id] = { meals: meals, loading: false, error: "" };
+            })
+            .catch(function (e) {
+              if (seq !== homeFetchSeq) return;
+              home.summaries[p.id] = { meals: [], loading: false, error: "급식을 불러오지 못했어요" };
+            })
+            .then(function () {
+              if (seq === homeFetchSeq && state.page === "home" && state.home === home) render();
+            });
+        });
+      }
+
+      // ===== MealCard =====
+      function mealCardHtml(meal, profile, title) {
+        var hits = meal.hasMeal ? hitDishes(meal.dishes, profile.allergyCodes) : [];
+        var hitNames = Array.from(new Set(hits.flatMap(function (h) {
+          return h.hitCodes.map(function (c) { return ALLERGY_NAME[c]; });
+        })));
+        var html = '<section class="card"><h2>' + esc(title) + "</h2>";
+        if (!meal.hasMeal) {
+          html += '<p class="verdict none">급식 정보가 없어요.</p>' +
+            '<p class="muted">주말·시험일·무급식일 수 있어요. 급식이 없는 날은 안전한 날이 아니라, 급식 자체가 없는 날이에요.</p>';
+        } else if (hits.length > 0) {
+          html += '<p class="verdict danger"><span class="dot dot-danger" aria-hidden="true"></span>' + esc(hitNames.join("·")) + " 표기가 있어요</p>" +
+            '<p class="alert-banner">알레르기 주의 · ' + esc(hitNames.join(", ")) + "</p>" +
+            '<p class="summary-strip danger-strip">내 알레르기 음식이 ' + hits.length + "가지 있어요</p>" +
+            '<ul class="dish-list">' + meal.dishes.map(function (d) {
+              var hit = d.allergyCodes.filter(function (c) { return profile.allergyCodes.indexOf(c) >= 0; });
+              return '<li class="dish' + (hit.length > 0 ? " hit" : "") + '">' +
+                '<span class="dish-name">' + esc(d.name) + "</span>" +
+                (d.allergyCodes.length > 0
+                  ? '<span class="dish-all"> ' + esc(d.allergyCodes.map(function (c) { return ALLERGY_NAME[c]; }).join("·")) + "</span>"
+                  : '<span class="muted"> 알레르기 정보 없음</span>') +
+                (hit.length > 0
+                  ? '<span class="hit-badge">' + esc(hit.map(function (c) { return ALLERGY_NAME[c]; }).join("·")) + "</span>"
+                  : "") +
+                "</li>";
+            }).join("") + "</ul>";
+        } else {
+          html += '<p class="verdict safe"><span class="dot dot-safe" aria-hidden="true"></span>선택한 알레르기 식품이 없어요.</p>' +
+            '<p class="summary-strip safe-strip">내 알레르기 음식이 없어요</p>' +
+            '<ul class="dish-list">' + meal.dishes.map(function (d) {
+              return '<li class="dish"><span class="dish-name">' + esc(d.name) + "</span>" +
+                (d.allergyCodes.length > 0
+                  ? '<span class="dish-all"> ' + esc(d.allergyCodes.map(function (c) { return ALLERGY_NAME[c]; }).join("·")) + "</span>"
+                  : '<span class="muted"> 알레르기 정보 없음</span>') +
+                "</li>";
+            }).join("") + "</ul>";
+        }
+        return html + "</section>";
+      }
+
+      // ===== 홈 (HomePage) =====
+      function summaryVerdictHtml(meal, profile, dayLabel, date) {
+        var day = '<span class="summary-day">' + dayLabel + " · " + formatDate(date) + "</span> ";
+        if (!meal || !meal.hasMeal) {
+          return '<span class="summary-line none">' + day + "급식 정보가 없어요 — 주말·시험일·무급식일 수 있어요</span>";
+        }
+        var hits = hitDishes(meal.dishes, profile.allergyCodes);
+        if (hits.length > 0) {
+          return '<span class="summary-line danger">' + day + '<span class="dot dot-danger" aria-hidden="true"></span>주의 식품이 있어요 · 조심할 음식: ' +
+            esc(hits.map(function (d) { return d.name; }).join(", ")) + "</span>";
+        }
+        return '<span class="summary-line safe">' + day + '<span class="dot dot-safe" aria-hidden="true"></span>주의 식품이 없어요</span>';
+      }
+      function summaryCardHtml(profile, summary, selected) {
+        var today = todayKst();
+        var tomorrow = addDays(today, 1);
+        var html = '<button type="button" class="summary-card' + (selected ? " selected" : "") +
+          '" data-act="select-profile" data-id="' + esc(profile.id) + '" aria-pressed="' + !!selected + '">' +
+          '<span class="summary-title">' + esc(profile.label) + " · " + esc(profile.schoolName) + "</span>";
+        if (!summary || summary.loading) {
+          html += '<span class="summary-line none">급식을 불러오는 중…</span>';
+        } else if (summary.error) {
+          html += '<span class="summary-line danger">급식을 불러오지 못했어요</span>';
+        } else {
+          var mealByDate = {};
+          summary.meals.forEach(function (m) { mealByDate[m.date] = m; });
+          html += summaryVerdictHtml(mealByDate[today], profile, "오늘", today);
+          html += summaryVerdictHtml(mealByDate[tomorrow], profile, "내일", tomorrow);
+        }
+        return html + "</button>";
+      }
+      function homeHtml() {
+        var h = state.home;
+        var today = todayKst();
+        var tomorrow = addDays(today, 1);
+        var after2pm = isAfter2pmKst();
+        var sel = selectedProfile();
+        var html = '<main class="page"><h1>급식 알레르기 알림</h1>' +
+          '<p class="sub">오늘 ' + formatDate(today) + " 급식을 확인해요.</p>" +
+          '<p class="muted">' + (after2pm
+            ? "오후 2시가 지났어요. 내일 급식을 먼저 보여드려요."
+            : "오후 2시가 지나면 내일 급식을 먼저 보여드려요.") + "</p>";
+        if (state.profiles.length === 0) {
+          html += '<section class="card"><p>아직 등록한 아이가 없어요. 학교와 알레르기를 저장하면 매일 판정해 드려요.</p>' +
+            '<button data-act="go-add">아이 등록하기</button></section>';
+        } else {
+          // 등록된 모든 아이의 오늘·내일 판정을 한 번에 보여준다.
+          html += state.profiles.map(function (p) {
+            return summaryCardHtml(p, h.summaries[p.id], !!(sel && p.id === sel.id));
+          }).join("");
+          html += "<h2>자세히 보기</h2>" +
+            '<div class="pills">' +
+            '<button class="pill' + (h.view === "today" ? " active" : "") + '" data-act="view" data-view="today">오늘 · ' + formatDate(today) + "</button>" +
+            '<button class="pill' + (h.view === "tomorrow" ? " active" : "") + '" data-act="view" data-view="tomorrow">내일 · ' + formatDate(tomorrow) + "</button></div>";
+          var selSummary = sel ? h.summaries[sel.id] : null;
+          if (!selSummary || selSummary.loading) {
+            html += "<p>급식을 불러오는 중…</p>";
+          } else if (selSummary.error) {
+            html += '<p class="error">급식을 불러오지 못했어요</p>' +
+              '<button class="secondary" data-act="retry-home">다시 불러오기</button>';
+          } else if (sel) {
+            var mealByDate = {};
+            selSummary.meals.forEach(function (m) { mealByDate[m.date] = m; });
+            var mainDate = h.view === "today" ? today : tomorrow;
+            var nextDate = addDays(mainDate, 1);
+            var mainMeal = mealByDate[mainDate] || { date: mainDate, hasMeal: false, dishes: [] };
+            var nextMeal = mealByDate[nextDate] || { date: nextDate, hasMeal: false, dishes: [] };
+            html += mealCardHtml(mainMeal, sel, sel.label + " · " + sel.schoolName + " · " + (h.view === "today" ? "오늘" : "내일") + " " + formatDate(mainDate));
+            html += mealCardHtml(nextMeal, sel, "다음 급식 · " + formatDate(nextDate));
+          }
+          html += '<div class="actions"><button class="secondary" data-act="go-week">급식 달력 보기</button></div>';
+        }
+        html += '<div class="actions">' +
+          '<button data-act="go-manage">아이 관리</button>' +
+          '<button class="secondary" data-act="go-notify">알림 설정</button></div>' +
+          '<p class="muted">' + PUSH_POLICY + ".</p>" +
+          '<p class="muted">이 안내는 학교가 나이스(NEIS)에 올린 식단과 알레르기 표시를 기준으로 해요. 식단은 학교 사정으로 바뀔 수 있고, 조리 과정에서 다른 식품이 섞일 수도 있어요. 심한 알레르기가 있다면 학교 식단표와 영양교사 안내를 함께 확인해 주세요.</p>' +
+          '<p class="muted">저장하는 정보는 아이 구분(우리 아이·첫째 등), 학교, 주의 식품, 알림 시간뿐이에요. 아이 이름이나 연락처는 받지 않아요. 아이 관리에서 등록을 해제하면 저장한 정보도 함께 지워져요.</p></main>';
+        return html;
+      }
+
+      // ===== 아이 등록 (AddProfilePage) =====
+      function freshAdd(profile) {
+        if (profile) {
+          return {
+            editingId: profile.id,
+            label: CHILD_LABELS.indexOf(profile.label) >= 0 ? profile.label : CHILD_LABELS[0],
+            query: profile.schoolName, schools: [],
+            selected: { officeCode: profile.schoolOfficeCode, schoolCode: profile.schoolCode, schoolName: profile.schoolName },
+            allergies: profile.allergyCodes.slice(), weeklyCounts: null, countsLoading: false,
+            pushConsent: !!profile.pushConsent, pushTimes: normalizePushTimes(profile.pushTimes),
+            busy: false, error: "", searching: false, dropdownOpen: false, searchedQuery: "", searchError: ""
+          };
+        }
+        return {
+          editingId: null,
+          label: CHILD_LABELS[Math.min(state.profiles.length, CHILD_LABELS.length - 1)],
+          query: "", schools: [], selected: null, allergies: [],
+          weeklyCounts: null, countsLoading: false,
+          pushConsent: true, pushTimes: DEFAULT_PUSH_TIMES.slice(),
+          busy: false, error: "", searching: false,
+          dropdownOpen: false, searchedQuery: "", searchError: ""
+        };
+      }
+      function allergyCountText(a, code) {
+        if (!a.selected) return "";
+        if (a.countsLoading) return "확인 중…";
+        if (!a.weeklyCounts) return "";
+        var count = a.weeklyCounts[code];
+        return count > 0 ? "이번 주 " + count + "개" : "이번 주 없음";
+      }
+      function schoolDropdownHtml(a) {
+        if (a.searching) return '<div class="school-dropdown-status" role="status">검색 중…</div>';
+        if (a.searchError) return '<div class="school-dropdown-status error" role="alert">' + esc(a.searchError) + "</div>";
+        if (a.schools.length > 0) {
+          return a.schools.map(function (s) {
+            var level = schoolLevel(s.schoolName);
+            return '<button type="button" class="school' + (a.selected && a.selected.schoolCode === s.schoolCode ? " active" : "") + '" data-act="select-school" data-code="' + esc(s.schoolCode) + '">' +
+              esc(s.schoolName) +
+              '<span class="school-meta">' + esc(schoolRegion(s.address)) + (level ? " · " + esc(level) : "") + " · " + esc(s.address) + "</span></button>";
+          }).join("");
+        }
+        if (a.searchedQuery) return '<div class="school-dropdown-status">해당 학교가 없어요. 검색어를 바꿔보세요.</div>';
+        return "";
+      }
+      // 입력 중에는 전체를 다시 그리지 않고 드롭다운만 바꿔 포커스와 커서를 지킨다.
+      function updateSchoolDropdown() {
+        var a = state.add;
+        if (!a) return;
+        var box = document.getElementById("school-dropdown");
+        if (box) {
+          var inner = schoolDropdownHtml(a);
+          box.innerHTML = inner;
+          box.hidden = !(a.dropdownOpen && inner);
+        }
+        var btn = document.getElementById("search-btn");
+        if (btn) {
+          btn.disabled = a.searching;
+          btn.textContent = a.searching ? "검색 중…" : "검색";
+        }
+      }
+      function hourChipsHtml(hours, selectedTimes, act) {
+        return '<div class="chips" role="group">' + hours.map(function (hour) {
+          var on = selectedTimes.indexOf(hour) >= 0;
+          return '<button type="button" class="chip' + (on ? " active" : "") + '" data-act="' + act + '" data-hour="' + hour + '" aria-pressed="' + on + '">' + formatPushHour(hour) + "</button>";
+        }).join("") + "</div>";
+      }
+      function addHtml() {
+        var a = state.add;
+        var html = '<main class="page">' + topNavHtml() + "<h1>" + (a.editingId ? "아이 정보 수정" : "아이 등록") + "</h1>" +
+          '<p class="sub">학교·알레르기를 한 화면에서 끝내요. 저장하면 오늘 판정을 바로 보여드려요.</p>' +
+          "<label>누구의 학교인가요?" +
+          '<div class="chips">' + CHILD_LABELS.map(function (name) {
+            return '<button type="button" class="chip' + (a.label === name ? " active" : "") + '" data-act="label" data-name="' + esc(name) + '">' + esc(name) + "</button>";
+          }).join("") + "</div>" +
+          '</label>' +
+          '<label for="query-input">학교 검색 (2자 이상)</label>' +
+          '<div class="school-search-wrap"><div class="row">' +
+          '<input type="text" id="query-input" value="' + esc(a.query) + '" placeholder="예: 남서울중학교" autocomplete="off" />' +
+          '<button type="button" class="secondary" id="search-btn" data-act="search"' + (a.searching ? " disabled" : "") + ">" + (a.searching ? "검색 중…" : "검색") + "</button></div>" +
+          '<div class="school-dropdown" id="school-dropdown"' + (a.dropdownOpen && schoolDropdownHtml(a) ? "" : " hidden") + ">" + schoolDropdownHtml(a) + "</div></div>";
+        if (a.selected) {
+          html += '<p class="selected-school" id="selected-school">선택한 학교: ' + esc(a.selected.schoolName) + "</p>";
+        }
+        html += "<h2>알레르기 선택 (19종)</h2>" +
+          '<p class="sub">해당하는 식품을 모두 골라 주세요</p>';
+        if (a.selected && a.countsLoading) html += '<p class="muted" id="counts-loading">이번 주 급식을 확인하는 중…</p>';
+        html += '<div class="allergy-grid">' + ALLERGIES.map(function (al) {
+          var on = a.allergies.indexOf(al.code) >= 0;
+          var countText = allergyCountText(a, al.code);
+          return '<button type="button" class="allergy-cell' + (on ? " active" : "") + '" data-act="allergy" data-code="' + al.code + '" aria-pressed="' + on + '">' +
+            '<span class="allergy-icon" aria-hidden="true">' + al.icon + "</span>" +
+            '<span class="allergy-name">' + esc(al.name) + "</span>" +
+            '<span class="allergy-count">' + countText + "</span></button>";
+        }).join("") + "</div>";
+        html += '<h2>알림 시간 미리 정하기</h2>' +
+          '<p class="sub">매일 알림은 토스 미니앱에서 준비 중이에요. 지금 고른 시간은 저장해 두고, 알림이 시작되면 주의 식품이 있는 날에만 그 시간에 알려드려요. 오전 시간은 당일 급식, 오후 시간은 내일 급식이에요. 기본값은 오후 7시 + 오전 7시예요.</p>' +
+          '<label class="check"><input type="checkbox" id="consent-input"' + (a.pushConsent ? " checked" : "") + " />주의 식품이 있는 날에만 알림 받기</label>";
+        if (a.pushConsent) {
+          html += '<p class="sub">아침 (당일 급식)</p>' + hourChipsHtml(PUSH_HOURS_MORNING, a.pushTimes, "add-hour") +
+            '<p class="sub">저녁 (내일 급식)</p>' + hourChipsHtml(PUSH_HOURS_EVENING, a.pushTimes, "add-hour") +
+            '<p class="muted">안전한 날, 주말, 급식 없는 날에는 보내지 않을 예정이에요. 알림 시간은 저장한 뒤에도 알림 설정 화면에서 언제든 바꿀 수 있어요.</p>';
+        }
+        if (a.error) html += '<p class="error">' + esc(a.error) + "</p>";
+        html += '<div class="actions"><button data-act="save"' + (a.busy ? " disabled" : "") + ">" + (a.busy ? "저장 중…" : "저장하기") + "</button>" +
+          '<button class="secondary" data-act="cancel-add">취소</button></div>' +
+          '<p class="muted">학교·알레르기는 이 기기와 서버에 저장돼요.</p></main>';
+        return html;
+      }
+      var schoolSearchTimer = null;
+      var schoolSearchSeq = 0;
+      var schoolCountsSeq = 0;
+      function cancelSchoolSearch() {
+        if (schoolSearchTimer) { clearTimeout(schoolSearchTimer); schoolSearchTimer = null; }
+        schoolSearchSeq += 1;
+      }
+      function runSchoolSearch() {
+        var a = state.add;
+        var query = a.query.trim();
+        if (schoolSearchTimer) { clearTimeout(schoolSearchTimer); schoolSearchTimer = null; }
+        if (query.length < 2) {
+          schoolSearchSeq += 1;
+          a.searching = false;
+          a.schools = [];
+          a.searchedQuery = "";
+          a.searchError = "학교 이름은 2자 이상 입력하세요.";
+          a.dropdownOpen = true;
+          updateSchoolDropdown();
+          return;
+        }
+        var seq = ++schoolSearchSeq;
+        a.searching = true;
+        a.searchError = "";
+        a.dropdownOpen = true;
+        updateSchoolDropdown();
+        searchSchools(query)
+          .then(function (schools) {
+            // 오래된 요청이거나, 그새 입력이 바뀐 결과는 버린다.
+            if (seq !== schoolSearchSeq || state.add !== a || a.query.trim() !== query) return;
+            a.schools = schools;
+            a.searchedQuery = query;
+            a.searching = false;
+            a.dropdownOpen = true;
+            if (state.page === "add") updateSchoolDropdown();
+          })
+          .catch(function (e) {
+            if (seq !== schoolSearchSeq || state.add !== a || a.query.trim() !== query) return;
+            a.schools = [];
+            a.searchedQuery = "";
+            a.searchError = "학교 검색을 하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+            a.searching = false;
+            a.dropdownOpen = true;
+            if (state.page === "add") updateSchoolDropdown();
+          });
+      }
+      function scheduleSchoolSearch() {
+        var a = state.add;
+        if (schoolSearchTimer) { clearTimeout(schoolSearchTimer); schoolSearchTimer = null; }
+        if (a.query.trim().length < 2) {
+          schoolSearchSeq += 1;
+          a.searching = false;
+          a.schools = [];
+          a.searchedQuery = "";
+          a.searchError = "";
+          a.dropdownOpen = false;
+          updateSchoolDropdown();
+          return;
+        }
+        a.searching = true;
+        a.searchError = "";
+        a.dropdownOpen = true;
+        updateSchoolDropdown();
+        schoolSearchTimer = setTimeout(function () {
+          schoolSearchTimer = null;
+          if (state.page === "add" && state.add === a) runSchoolSearch();
+        }, 400);
+      }
+      function closeSchoolDropdown() {
+        var a = state.add;
+        if (!a || !a.dropdownOpen) return;
+        cancelSchoolSearch();
+        a.searching = false;
+        a.dropdownOpen = false;
+        updateSchoolDropdown();
+      }
+      function addSearch() {
+        state.add.error = "";
+        runSchoolSearch();
+      }
+      function updateAllergyCountsUi() {
+        var a = state.add;
+        var spans = document.querySelectorAll(".allergy-count");
+        if (spans.length !== ALLERGIES.length) { render(); return; }
+        ALLERGIES.forEach(function (al, i) { spans[i].textContent = allergyCountText(a, al.code); });
+        var note = document.getElementById("counts-loading");
+        if (note && !a.countsLoading) note.remove();
+      }
+      function addSelectSchool(school) {
+        var a = state.add;
+        cancelSchoolSearch();
+        a.selected = school;
+        a.query = school.schoolName;
+        a.searching = false;
+        a.dropdownOpen = false;
+        a.searchError = "";
+        a.weeklyCounts = null;
+        a.countsLoading = true;
+        var seq = ++schoolCountsSeq;
+        render();
+        var today = todayKst();
+        var mondayOffset = (parseDate(today).getDay() + 6) % 7;
+        var monday = addDays(today, -mondayOffset);
+        getMeals(school.officeCode, school.schoolCode, monday, addDays(monday, 6))
+          .then(function (meals) {
+            if (seq !== schoolCountsSeq || state.add !== a) return;
+            a.weeklyCounts = weeklyAllergyCounts(meals);
+          })
+          .catch(function () {
+            if (seq !== schoolCountsSeq || state.add !== a) return;
+            a.weeklyCounts = null;
+          })
+          .then(function () {
+            if (seq !== schoolCountsSeq || state.add !== a) return;
+            a.countsLoading = false;
+            if (state.page === "add") updateAllergyCountsUi();
+          });
+      }
+      function addSave() {
+        var a = state.add;
+        if (!a.label.trim()) { a.error = "아이 별명을 입력하세요."; render(); return; }
+        if (!a.selected) { a.error = "학교를 선택하세요."; render(); return; }
+        if (a.allergies.length === 0) { a.error = "알레르기를 1개 이상 선택하세요."; render(); return; }
+        if (a.pushConsent && a.pushTimes.length === 0) { a.error = "알림 시간을 1개 이상 선택하세요."; render(); return; }
+        if (!a.editingId && state.profiles.length >= MAX_PROFILES) { a.error = "아이는 최대 " + MAX_PROFILES + "명까지 등록할 수 있어요."; render(); return; }
+        a.busy = true;
+        a.error = "";
+        render();
+        saveProfile({
+          id: a.editingId || undefined,
+          anonKey: getAnonKey(),
+          label: a.label.trim(),
+          schoolOfficeCode: a.selected.officeCode,
+          schoolCode: a.selected.schoolCode,
+          schoolName: a.selected.schoolName,
+          allergyCodes: a.allergies,
+          pushConsent: a.pushConsent,
+          pushTimes: a.pushTimes.slice().sort(function (x, y) { return x - y; }),
+          pushTimePref: pushTimesToPref(a.pushTimes)
+        }).then(function (saved) {
+          setProfiles(state.profiles.filter(function (x) { return x.id !== saved.id; }).concat([saved]));
+          goHome(saved.id);
+        }).catch(function (e) {
+          a.error = "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+          a.busy = false;
+          render();
+        });
+      }
+
+      // ===== 아이 관리 =====
+      function freshManage() { return { confirmId: null, busyId: null, error: "" }; }
+      function manageHtml() {
+        var m = state.manage || freshManage();
+        var html = '<main class="page">' + topNavHtml() + "<h1>아이 관리</h1>" +
+          '<p class="sub">아이를 추가하거나, 학교·알레르기를 바꾸거나, 등록을 해제할 수 있어요.</p>';
+        if (state.profiles.length === 0) {
+          html += '<section class="card"><p>아직 등록한 아이가 없어요.</p></section>';
+        } else {
+          html += state.profiles.map(function (p) {
+            var names = p.allergyCodes.map(function (c) { return ALLERGY_NAME[c]; }).filter(Boolean).join("·");
+            var inner = '<p><strong>' + esc(p.label) + "</strong> · " + esc(p.schoolName) + "</p>" +
+              '<p class="muted">주의 식품: ' + esc(names || "없음") + "</p>";
+            if (m.confirmId === p.id) {
+              inner += "<p>이 아이 등록을 해제할까요? 저장한 학교·알레르기가 지워져요.</p>" +
+                '<div class="actions"><button data-act="unregister-confirm" data-id="' + esc(p.id) + '"' +
+                (m.busyId === p.id ? " disabled" : "") + ">" + (m.busyId === p.id ? "해제 중…" : "네, 해제할게요") + "</button>" +
+                '<button class="secondary" data-act="unregister-cancel">아니요, 그대로 둘게요</button></div>';
+            } else {
+              inner += '<div class="actions"><button class="secondary" data-act="edit-profile" data-id="' + esc(p.id) + '">아이 정보 수정</button>' +
+                '<button class="secondary" data-act="unregister" data-id="' + esc(p.id) + '">등록 해제</button></div>';
+            }
+            return '<section class="card">' + inner + "</section>";
+          }).join("");
+        }
+        if (m.error) html += '<p class="error">' + esc(m.error) + "</p>";
+        html += '<div class="actions"><button data-act="go-add"' +
+          (state.profiles.length >= MAX_PROFILES ? " disabled" : "") +
+          ">아이 추가하기 (" + state.profiles.length + "/" + MAX_PROFILES + ")</button></div></main>";
+        return html;
+      }
+
+      // ===== 주간 식단 (WeekPage) =====
+      var WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+      function freshWeek() {
+        return { monthOffset: 0, selectedDate: todayKst(), meals: [], loading: false, error: "" };
+      }
+      function weekMonthRange() {
+        var base = parseDate(todayKst());
+        var monthDate = new Date(base.getFullYear(), base.getMonth() + state.week.monthOffset, 1);
+        var year = monthDate.getFullYear(), month = monthDate.getMonth();
+        var lastDay = new Date(year, month + 1, 0).getDate();
+        var mm = String(month + 1).padStart(2, "0");
+        return { year: year, month: month, lastDay: lastDay, firstStr: year + mm + "01", lastStr: year + mm + String(lastDay).padStart(2, "0") };
+      }
+      var weekFetchSeq = 0;
+      function fetchWeekMeals() {
+        var profile = state.weekProfile;
+        var seq = ++weekFetchSeq;
+        if (!profile || !profile.schoolOfficeCode || !profile.schoolCode) {
+          state.week.loading = false;
+          state.week.meals = [];
+          state.week.error = "급식을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+          render();
+          return;
+        }
+        var range = weekMonthRange();
+        state.week.loading = true;
+        state.week.error = "";
+        render();
+        getMeals(profile.schoolOfficeCode, profile.schoolCode, range.firstStr, range.lastStr)
+          .then(function (meals) { if (seq === weekFetchSeq) state.week.meals = meals; })
+          .catch(function (e) {
+            if (seq === weekFetchSeq) state.week.error = "급식을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+          })
+          .then(function () {
+            if (seq !== weekFetchSeq) return;
+            state.week.loading = false;
+            if (state.page === "week") render();
+          });
+      }
+      function weekHtml() {
+        var profile = state.weekProfile;
+        var w = state.week;
+        var today = todayKst();
+        var range = weekMonthRange();
+        var mealByDate = {}, cautionByDate = {};
+        w.meals.forEach(function (m) {
+          mealByDate[m.date] = m;
+          cautionByDate[m.date] = m.hasMeal ? hitDishes(m.dishes, profile.allergyCodes).length : 0;
+        });
+        var mondayOffset = (parseDate(today).getDay() + 6) % 7;
+        var weekDates = [];
+        for (var i = 0; i < 7; i++) weekDates.push(addDays(today, i - mondayOffset));
+        var firstWeekday = (new Date(range.year, range.month, 1).getDay() + 6) % 7;
+        var cells = [];
+        for (var e = 0; e < firstWeekday; e++) cells.push(null);
+        for (var d = 1; d <= range.lastDay; d++) {
+          cells.push(range.year + String(range.month + 1).padStart(2, "0") + String(d).padStart(2, "0"));
+        }
+        var html = '<main class="page">' + topNavHtml() + "<h1>급식 달력</h1>" +
+          '<div class="chips" role="group" aria-label="아이 선택">' + state.profiles.map(function (p) {
+            var on = p.id === profile.id;
+            return '<button type="button" class="chip' + (on ? " active" : "") + '" data-act="week-profile" data-id="' + esc(p.id) + '" aria-pressed="' + on + '">' + esc(p.label) + "</button>";
+          }).join("") + "</div>" +
+          '<p class="sub">' + esc(profile.label) + " · " + esc(profile.schoolName) + "</p>" +
+          '<button class="secondary" data-act="back-home">← 오늘로 돌아가기</button>' +
+          '<div class="week-pills">' + weekDates.map(function (dt) {
+            return '<button class="week-pill' + (dt === w.selectedDate ? " active" : "") + '" data-act="week-date" data-date="' + dt + '" aria-label="' + formatDate(dt) + (dt === today ? " 오늘" : "") + '">' +
+              '<span class="week-pill-day">' + WEEKDAYS[(parseDate(dt).getDay() + 6) % 7] + "</span>" +
+              '<span class="week-pill-date">' + Number(dt.slice(6, 8)) + "</span>" +
+              '<span class="week-pill-today">' + (dt === today ? "오늘" : "") + "</span></button>";
+          }).join("") + "</div>" +
+          '<section class="card"><div class="row cal-nav">' +
+          '<button class="secondary" data-act="month" data-delta="-1" aria-label="이전 달">‹</button>' +
+          "<h2>" + range.year + "년 " + (range.month + 1) + "월</h2>" +
+          '<button class="secondary" data-act="month" data-delta="1" aria-label="다음 달">›</button></div>' +
+          '<div class="calendar">' +
+          WEEKDAYS.map(function (wd, idx) {
+            return '<div class="cal-head' + (idx === 6 ? " sun" : "") + '">' + wd + "</div>";
+          }).join("") +
+          cells.map(function (dt) {
+            if (!dt) return '<div class="cal-cell empty"></div>';
+            var meal = mealByDate[dt];
+            var caution = cautionByDate[dt] || 0;
+            var cls = "cal-cell" + (meal && meal.hasMeal ? " has-meal" : "") +
+              (caution > 0 ? " has-caution" : "") +
+              (dt === w.selectedDate ? " selected" : "") + (dt === today ? " today" : "");
+            return '<button class="' + cls + '" data-act="week-date" data-date="' + dt + '"><span>' + Number(dt.slice(6, 8)) + "</span>" +
+              (caution > 0 ? '<span class="cal-count">' + caution + "개</span>" : "") +
+              (meal && meal.hasMeal && caution === 0 ? '<span class="cal-meal-label">급식</span>' : "") +
+              "</button>";
+          }).join("") +
+          "</div>" +
+          '<p class="legend"><span><span class="dot dot-danger" aria-hidden="true"></span>조심할 음식 개수</span><span><span class="dot dot-safe" aria-hidden="true"></span>급식 있음</span><span><span class="dot dot-none" aria-hidden="true"></span>급식 없음</span></p>' +
+          (w.loading ? "<p>불러오는 중…</p>" : "") +
+          (w.error ? '<p class="error">' + esc(w.error) + "</p>" : "") +
+          "</section>";
+        var selectedMeal = mealByDate[w.selectedDate];
+        if (selectedMeal) {
+          html += mealCardHtml(selectedMeal, profile, formatDate(w.selectedDate));
+        } else if (!w.loading) {
+          html += '<section class="card"><h2>' + formatDate(w.selectedDate) + "</h2>" +
+            '<p class="verdict none">급식 정보가 없어요.</p>' +
+            '<p class="muted">주말·시험일·무급식일 수 있어요.</p></section>';
+        }
+        return html + "</main>";
+      }
+
+      // ===== 알림 설정 (NotifyPage) =====
+      function freshNotify() {
+        return { status: "", busy: false, confirm: "", saving: false };
+      }
+      function notifyHtml() {
+        var n = state.notify;
+        var currentTimes = normalizePushTimes(state.profiles[0] && state.profiles[0].pushTimes);
+        var html = '<main class="page">' + topNavHtml() + "<h1>급식 알레르기 알림</h1>" +
+          '<section class="card">' +
+          "<p>등록한 아이의 학교 급식에 선택한 알레르기 식품이 들어있는 날에만 알림을 보내요. 안전한 날에는 보내지 않아요.</p>" +
+          "<p>고른 시간에 확인해요. 오전 시간은 당일 급식, 오후 시간은 내일 급식이에요.</p>" +
+          "<p>" + PUSH_POLICY + ".</p>" +
+          '<p class="muted">알림이 시작되면 앱 설정에서 언제든 끌 수 있어요.</p>' +
+          '<p><strong>토스 미니앱 알림은 출시 준비 중이에요.</strong> 지금은 웹에서 오늘·내일 급식을 바로 확인할 수 있고, 아래에서 알림 시간을 미리 정해 둘 수 있어요.</p>' +
+          "</section>" +
+          '<section class="card"><h2>알림 시간 바꾸기</h2>';
+        if (state.profiles.length === 0) {
+          html += '<p class="muted">아이를 먼저 등록하세요. 알림 시간은 등록할 때 정하고, 등록한 뒤에는 여기서 바꿀 수 있어요.</p>';
+        } else {
+          html += '<p class="sub">지금은 <strong>' + formatPushTimes(currentTimes) + "</strong>에 받고 있어요. 1개 이상 고르면 바로 저장돼요. (분 단위 선택은 없어요.)</p>" +
+            '<p class="sub">아침 (당일 급식)</p>' + hourChipsHtml(PUSH_HOURS_MORNING, currentTimes, "notify-hour") +
+            '<p class="sub">저녁 (내일 급식)</p>' + hourChipsHtml(PUSH_HOURS_EVENING, currentTimes, "notify-hour") +
+            (n.confirm ? "<p>" + esc(n.confirm) + "</p>" : "") +
+            '<p class="muted">오전 시간은 당일 급식, 오후 시간은 내일 급식을 확인해 알려드려요.</p>';
+        }
+        html += '</section><button class="secondary" data-act="back-home">← 돌아가기</button></main>';
+        return html;
+      }
+      function updatePushTimes(times) {
+        var normalized = normalizePushTimes(times);
+        setProfiles(state.profiles.map(function (p) {
+          var copy = Object.assign({}, p);
+          copy.pushTimes = normalized;
+          return copy;
+        }));
+        var anonKey = getAnonKey();
+        return Promise.all(state.profiles.map(function (p) {
+          return saveProfile({
+            id: p.id, anonKey: anonKey, label: p.label,
+            schoolOfficeCode: p.schoolOfficeCode, schoolCode: p.schoolCode, schoolName: p.schoolName,
+            allergyCodes: p.allergyCodes, pushConsent: p.pushConsent,
+            pushTimes: normalized, pushTimePref: pushTimesToPref(normalized)
+          });
+        })).catch(function () { /* 서버 저장 실패 시에도 로컬 변경은 유지한다. */ });
+      }
+
+      // ===== 렌더 + 이벤트 =====
+      var app = document.getElementById("app");
+      function render() {
+        if (state.page === "add") app.innerHTML = addHtml();
+        else if (state.page === "manage") app.innerHTML = manageHtml();
+        else if (state.page === "week" && state.weekProfile) app.innerHTML = weekHtml();
+        else if (state.page === "notify") app.innerHTML = notifyHtml();
+        else app.innerHTML = homeHtml();
+        bindInputs();
+      }
+      function bindInputs() {
+        var queryInput = document.getElementById("query-input");
+        if (queryInput) {
+          queryInput.addEventListener("input", function () {
+            var a = state.add;
+            a.query = queryInput.value;
+            a.error = "";
+            // 고른 학교와 다른 이름을 치기 시작하면 선택을 풀어, 저장 때 옛 학교가 나가지 않게 한다.
+            if (a.selected && a.query.trim() !== a.selected.schoolName) {
+              a.selected = null;
+              a.weeklyCounts = null;
+              a.countsLoading = false;
+              schoolCountsSeq += 1;
+              var chip = document.getElementById("selected-school");
+              if (chip) chip.remove();
+              updateAllergyCountsUi();
+            }
+            scheduleSchoolSearch();
+          });
+          queryInput.addEventListener("focus", function () {
+            var a = state.add;
+            if (a.query.trim().length < 2 || a.dropdownOpen) return;
+            if (a.schools.length > 0 || a.searchedQuery === a.query.trim() || a.searchError) {
+              a.dropdownOpen = true;
+              updateSchoolDropdown();
+            } else {
+              scheduleSchoolSearch();
+            }
+          });
+          queryInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { e.preventDefault(); addSearch(); }
+            else if (e.key === "Escape") closeSchoolDropdown();
+          });
+        }
+        var consent = document.getElementById("consent-input");
+        if (consent) consent.addEventListener("change", function () { state.add.pushConsent = consent.checked; render(); });
+      }
+      app.addEventListener("click", function (e) {
+        if (state.page === "add" && !e.target.closest(".school-search-wrap") &&
+            !(e.target.closest && e.target.closest('label[for="query-input"]'))) {
+          closeSchoolDropdown();
+        }
+        var btn = e.target.closest("[data-act]");
+        if (!btn || btn.disabled) return;
+        var act = btn.getAttribute("data-act");
+        if (act === "go-manage") {
+          state.page = "manage"; state.manage = freshManage(); render(); window.scrollTo(0, 0);
+        } else if (act === "edit-profile") {
+          var ep = state.profiles.find(function (p) { return p.id === btn.getAttribute("data-id"); });
+          if (ep) { state.page = "add"; state.add = freshAdd(ep); render(); window.scrollTo(0, 0); }
+        } else if (act === "unregister") {
+          state.manage.confirmId = btn.getAttribute("data-id"); state.manage.error = ""; render();
+        } else if (act === "unregister-cancel") {
+          state.manage.confirmId = null; render();
+        } else if (act === "unregister-confirm") {
+          var delId = btn.getAttribute("data-id");
+          state.manage.busyId = delId; state.manage.error = ""; render();
+          deleteProfile(delId, getAnonKey()).then(function () {
+            setProfiles(state.profiles.filter(function (p) { return p.id !== delId; }));
+            state.manage = freshManage(); render();
+          }).catch(function () {
+            state.manage.busyId = null;
+            state.manage.error = "등록 해제를 하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+            render();
+          });
+        } else if (act === "go-add") {
+          state.page = "add"; state.add = freshAdd(); render(); window.scrollTo(0, 0);
+        } else if (act === "cancel-add" || act === "back-home") {
+          goHome(state.home && state.home.selectedId);
+        } else if (act === "go-week") {
+          state.weekProfile = selectedProfile(); state.page = "week"; state.week = freshWeek();
+          render(); fetchWeekMeals(); window.scrollTo(0, 0);
+        } else if (act === "go-notify") {
+          state.page = "notify"; state.notify = freshNotify(); render(); window.scrollTo(0, 0);
+        } else if (act === "select-profile") {
+          // 요약 카드를 누르면 아래 상세 보기에서 그 아이가 선택된다.
+          // 급식은 이미 아이별로 불러와 둔 것을 쓰므로 다시 부르지 않는다.
+          state.home.selectedId = btn.getAttribute("data-id");
+          if (state.home.summaries[state.home.selectedId]) render();
+          else fetchHomeMeals();
+        } else if (act === "retry-home") {
+          fetchHomeMeals();
+        } else if (act === "view") {
+          state.home.view = btn.getAttribute("data-view"); render();
+        } else if (act === "label") {
+          state.add.label = btn.getAttribute("data-name"); render();
+        } else if (act === "search") {
+          addSearch();
+        } else if (act === "select-school") {
+          var code = btn.getAttribute("data-code");
+          var school = state.add.schools.find(function (s) { return s.schoolCode === code; });
+          if (school) addSelectSchool(school);
+        } else if (act === "allergy") {
+          var acode = Number(btn.getAttribute("data-code"));
+          var idx = state.add.allergies.indexOf(acode);
+          if (idx >= 0) state.add.allergies.splice(idx, 1); else state.add.allergies.push(acode);
+          render();
+        } else if (act === "add-hour") {
+          var hour = Number(btn.getAttribute("data-hour"));
+          var hi = state.add.pushTimes.indexOf(hour);
+          if (hi >= 0) state.add.pushTimes.splice(hi, 1);
+          else { state.add.pushTimes.push(hour); state.add.pushTimes.sort(function (x, y) { return x - y; }); }
+          render();
+        } else if (act === "save") {
+          addSave();
+        } else if (act === "week-profile") {
+          var wp = state.profiles.find(function (p) { return p.id === btn.getAttribute("data-id"); });
+          if (wp && (!state.weekProfile || wp.id !== state.weekProfile.id)) {
+            state.weekProfile = wp;
+            if (state.home) state.home.selectedId = wp.id;
+            state.week.meals = [];
+            fetchWeekMeals();
+          }
+        } else if (act === "month") {
+          var delta = Number(btn.getAttribute("data-delta"));
+          state.week.monthOffset += delta;
+          var base = parseDate(todayKst());
+          var nextMonth = new Date(base.getFullYear(), base.getMonth() + state.week.monthOffset, 1);
+          state.week.selectedDate = nextMonth.getFullYear() + String(nextMonth.getMonth() + 1).padStart(2, "0") + "01";
+          fetchWeekMeals();
+        } else if (act === "week-date") {
+          var date = btn.getAttribute("data-date");
+          state.week.selectedDate = date;
+          // 다른 달 날짜를 골랐으면 그 달 식단을 불러온다.
+          var base2 = parseDate(todayKst());
+          var offset = (Number(date.slice(0, 4)) - base2.getFullYear()) * 12 + (Number(date.slice(4, 6)) - 1 - base2.getMonth());
+          if (offset !== state.week.monthOffset) {
+            state.week.monthOffset = offset;
+            fetchWeekMeals();
+          } else {
+            render();
+          }
+        } else if (act === "notify-hour") {
+          if (state.profiles.length === 0 || state.notify.saving) return;
+          var nhour = Number(btn.getAttribute("data-hour"));
+          var current = normalizePushTimes(state.profiles[0].pushTimes);
+          var next = current.indexOf(nhour) >= 0
+            ? current.filter(function (h) { return h !== nhour; })
+            : current.concat([nhour]).sort(function (x, y) { return x - y; });
+          if (next.length === 0) return;
+          state.notify.saving = true;
+          state.notify.confirm = "";
+          render();
+          updatePushTimes(next).then(function () {
+            state.notify.saving = false;
+            state.notify.confirm = "다음 알림부터 적용돼요.";
+            if (state.page === "notify") render();
+          });
+        }
+      });
+
+      // ===== 시작 (App.tsx: 로컬 목록으로 먼저 그리고, 서버 목록이 있으면 교체) =====
+      state.home = freshHome();
+      render();
+      fetchHomeMeals();
+      listProfiles(getAnonKey()).then(function (server) {
+        if (server.length > 0) {
+          var keepId = state.home && state.home.selectedId;
+          setProfiles(server);
+          if (state.page === "home") {
+            state.home = freshHome(keepId && server.some(function (p) { return p.id === keepId; }) ? keepId : undefined);
+            render();
+            fetchHomeMeals();
+          }
+        }
+      }).catch(function () { /* 백엔드 미응답 시 로컬 목록으로 동작한다. */ });
+    </script>
+  </body>
+</html>
