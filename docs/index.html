@@ -517,7 +517,7 @@
             ? "오후 2시가 지났어요. 내일 급식을 먼저 보여드려요."
             : "오후 2시가 지나면 내일 급식을 먼저 보여드려요.") + "</p>";
         if (state.profiles.length === 0) {
-          html += '<section class="card"><p>아직 등록한 아이가 없어요. 학교와 알레르기를 저장하면 매일 판정해 드려요.</p>' +
+          html += '<section class="card"><p>아직 등록한 아이가 없어요. 학교와 알레르기를 저장하면 매일 확인해 드려요.</p>' +
             '<button data-act="go-add">아이 등록하기</button></section>';
         } else {
           // 등록된 모든 아이의 오늘·내일 판정을 한 번에 보여준다.
@@ -624,7 +624,7 @@
       function addHtml() {
         var a = state.add;
         var html = '<main class="page">' + topNavHtml() + "<h1>" + (a.editingId ? "아이 정보 수정" : "아이 등록") + "</h1>" +
-          '<p class="sub">학교·알레르기를 한 화면에서 끝내요. 저장하면 오늘 판정을 바로 보여드려요.</p>' +
+          '<p class="sub">학교·알레르기를 한 화면에서 끝내요. 저장하면 오늘 급식을 바로 보여드려요.</p>' +
           "<label>누구의 학교인가요?" +
           '<div class="chips">' + CHILD_LABELS.map(function (name) {
             return '<button type="button" class="chip' + (a.label === name ? " active" : "") + '" data-act="label" data-name="' + esc(name) + '">' + esc(name) + "</button>";
