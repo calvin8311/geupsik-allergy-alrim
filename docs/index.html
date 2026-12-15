@@ -137,7 +137,16 @@
       .summary-line.danger { color: var(--danger); font-weight: 600; }
       .summary-line.safe { color: var(--safe); font-weight: 600; }
       .summary-line.none { color: var(--muted); }
-    </style>
+    
+/* 화면 전환 효과: 푸시+페이드, 바텀 시트, 배너 드롭 */
+@keyframes page-push { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+.page { animation: page-push 0.22s ease-out; }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.confirm-box, .guide-card { animation: sheet-up 0.2s ease-out; }
+@keyframes notice-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.notice { animation: notice-drop 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .page, .confirm-box, .guide-card, .notice { animation: none; } }
+</style>
   </head>
   <body>
     <div id="app">
